@@ -38,14 +38,14 @@ case "${AGENT_MODE:-opencode}" in
     ;;
   ttyd)
     AGENT_CMD="${AGENT_CMD:-pi}"
-    echo "[entrypoint] ttyd :$PORT -> tmux session '$AGENT_CMD' ($AGENT_CMD)"
-    # tmux keeps the agent alive across browser disconnects; reattach by name.
-    tmux new-session -d -s agent -c "$WORKSPACE" "$AGENT_CMD" 2>/dev/null || true
-    TTYD_ARGS=(--port "$PORT" --writable --interface 0.0.0.0)
     if [ -z "${TTYD_PASSWORD:-}" ]; then
       echo "[entrypoint] FATAL: TTYD_PASSWORD unset; refusing to expose an unauthenticated terminal." >&2
       exit 1
     fi
+    echo "[entrypoint] ttyd :$PORT -> tmux session '$AGENT_CMD' ($AGENT_CMD)"
+    # tmux keeps the agent alive across browser disconnects; reattach by name.
+    tmux new-session -d -s agent -c "$WORKSPACE" "$AGENT_CMD" 2>/dev/null || true
+    TTYD_ARGS=(--port "$PORT" --writable --interface 0.0.0.0)
     TTYD_ARGS+=(--credential "${TTYD_USER:-dev}:$TTYD_PASSWORD")
     exec ttyd "${TTYD_ARGS[@]}" tmux attach -t agent
     ;;

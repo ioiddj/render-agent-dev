@@ -152,6 +152,17 @@ Two earlier opencode trials on this account (`srv-dcbbfik0916s73ed5avg`,
 - Live deploy was done via Render API key + Blueprints API (`POST /v1/blueprints`,
   `POST .../syncs`, `POST .../approve` with `manualEnvVars`); CLI `render login` token
   was expired, API key from workspace env files worked.
+- `healthCheckPath: /` in render.yaml is correct for AGENT_MODE=opencode
+  (`/` is 200 unauthenticated) but **breaks in ttyd mode**: ttyd returns 401
+  unauthenticated, so Render would mark the deploy unhealthy. When switching
+  to AGENT_MODE=ttyd, remove/adjust the health check (or serve an
+  unauthenticated /healthz sidecar).
+- `HOME=/data/home` puts the running user's HOME on the persistent disk.
+  Render's SSH docs warn against mounting a disk at the running user's
+  $HOME. Kept deliberately (all agent state under one mount survived the
+  live redeploy test); if SSH workflows misbehave, switch to HOME=/home/dev
+  with per-tool dirs on /data (PI_CODING_AGENT_DIR, PI_CONFIG_DIR,
+  XDG_CONFIG_HOME/XDG_DATA_HOME, workspace).
 - ttyd is pinned to the upstream static binary (1.7.7, not in bookworm apt).
 - omp `--ref v19.6.1` pinned install tag: verified against the install
   script's documented form; the build is the proof.
