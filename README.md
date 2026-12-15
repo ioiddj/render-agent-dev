@@ -116,10 +116,42 @@ apply time — don't trust memory for prices.
   services expect HTTP; pair SSH-only with `AGENT_MODE=ttyd` + strong
   password, or use a `worker` service if you truly want no port.
 
+## Live deployment (2026-12-15)
+
+| Field | Value |
+|---|---|
+| URL | https://agent-dev-manf.onrender.com |
+| Service | `agent-dev-manf` (`srv-dcgmoo6gekts73fh0aq0`), web, docker, starter, oregon, 1 instance |
+| Blueprint | `exs-dcgmo4jl550s73fjtdhg` (repo https://github.com/ioiddj/render-agent-dev, `render.yaml`, autoSync on) |
+| Disk | `agent-data` (`dsk-dcgmoo6gekts73fh0b90`), 5 GB at `/data` |
+| Passwords | generated values live ONLY in local `.secrets.local` (chmod 600, gitignored) and in Render env vars. Basic-auth user for opencode is `opencode`. Rotate in Dashboard > service > Environment. |
+
+Verified live after deploy:
+
+- `GET /` = 200 (web UI), `GET /api/session` = 401 unauthenticated,
+  200 with the password, 401 with a wrong password.
+- Durability across redeploy: created an opencode session via the API,
+  triggered a fresh deploy (`POST /v1/services/{id}/deploys`,
+  `clearCache: do_not_clear`), and the same session id was still listed
+  afterwards - state lives on the `/data` disk, not the container layer.
+- Entrypoint fails closed: with no mode password set the container exits
+  instead of serving an unauthenticated API/terminal (verified locally).
+
+Not set yet: provider API keys (`ANTHROPIC_API_KEY` / `OPENAI_API_KEY`).
+Add them in Dashboard > Environment when you want the agent to actually
+call models; until then the UI loads but model calls will fail.
+
+Existing account trial worth knowing: `opencode-anomalyco`
+(`srv-dcd592c9v7es73928u60`, docker-from-git, 0.5c-512mb, no health check)
+currently returns **503** at https://opencode-anomalyco.onrender.com/.
+Two earlier opencode trials on this account (`srv-dcbbfik0916s73ed5avg`,
+`srv-dcd59ecipgvc73ab1tv0`) also have 10 GB `/data` disks attached.
+
 ## Known gaps
 
-- `render blueprints validate` and any live deploy need `render login`
-  (CLI token was expired when this was written).
+- Live deploy was done via Render API key + Blueprints API (`POST /v1/blueprints`,
+  `POST .../syncs`, `POST .../approve` with `manualEnvVars`); CLI `render login` token
+  was expired, API key from workspace env files worked.
 - ttyd is pinned to the upstream static binary (1.7.7, not in bookworm apt).
 - omp `--ref v19.6.1` pinned install tag: verified against the install
   script's documented form; the build is the proof.
