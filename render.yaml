@@ -1,0 +1,54 @@
+# Durable remote-dev deploy for pi/omp/opencode on Render.
+# Docs: https://render.com/docs/docker , /docs/disks , /docs/web-services
+#
+# Before applying:
+#   1. Push this directory to a GitHub/GitLab/Bitbucket repo (Blueprint reads
+#      render.yaml from the repo root, or set rootDir in the Dashboard).
+#   2. Validate:  render blueprints validate render.yaml
+#   3. Apply:     https://dashboard.render.com/blueprint/new?repo=<https-repo-url>
+#   4. Fill every `sync: false` secret in the Dashboard (never commit values).
+#
+# Cost shape: `starter` (paid) is REQUIRED for a persistent disk - free-web
+# has no disk and no SSH, and spins down (ephemeral FS, state lost on deploy).
+# Disk attached  => single instance, no zero-downtime deploys (few s gap).
+# Memory: omp alone is a 311 MB binary; if the agent OOMs, raise plan to
+# `standard` (2 GB). See README.md tradeoffs.
+services:
+  - type: web
+    name: agent-dev
+    runtime: docker
+    region: oregon
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # dockerCommand overrides image CMD/ENTRYPOINT? No: entrypoint.sh stays
+    # PID 1 and branches on AGENT_MODE; only the port is Render-assigned.
+    healthCheckPath: /
+    envVars:
+      - key: AGENT_MODE
+        value: opencode        # opencode | ttyd (AGENT_CMD=pi|omp|bash)
+      - key: AGENT_CMD
+        value: pi
+      - key: HOME
+        value: /data/home      # on the persistent disk -> sessions/auth survive
+      - key: OPENCODE_SERVER_PASSWORD
+        sync: false            # Dashboard secret; basic-auth user is "opencode"
+      - key: TTYD_USER
+        sync: false
+      - key: TTYD_PASSWORD
+        sync: false
+      # Provider keys as env vars are preferred over OAuth files on disk:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      # Optional first-boot workspace clone (private repo: embed token in URL
+      # via a secret, or clone after deploy over SSH and commit/push from there):
+      - key: GIT_REPO_URL
+        sync: false
+      - key: GIT_BRANCH
+        value: main
+    disk:
+      name: agent-data
+      mountPath: /data
+      sizeGB: 5                # smallest useful; can grow, never shrink

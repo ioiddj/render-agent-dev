@@ -1,0 +1,7 @@
+.git
+.env
+*.log
+README.md
+render.yaml
+node_modules
+.secrets.local
