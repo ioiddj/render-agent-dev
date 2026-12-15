@@ -163,6 +163,10 @@ Two earlier opencode trials on this account (`srv-dcbbfik0916s73ed5avg`,
   live redeploy test); if SSH workflows misbehave, switch to HOME=/home/dev
   with per-tool dirs on /data (PI_CODING_AGENT_DIR, PI_CONFIG_DIR,
   XDG_CONFIG_HOME/XDG_DATA_HOME, workspace).
+- Git pushes did not auto-trigger a deploy for this API-created blueprint
+  (no GitHub webhook): deploy explicitly with
+  `POST /v1/services/{id}/deploys {"clearCache":"do_not_clear"}` or the
+  Dashboard "Manual Deploy" button.
 - ttyd is pinned to the upstream static binary (1.7.7, not in bookworm apt).
 - omp `--ref v19.6.1` pinned install tag: verified against the install
   script's documented form; the build is the proof.
