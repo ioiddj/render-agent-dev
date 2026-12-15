@@ -30,8 +30,9 @@ cd "$WORKSPACE"
 case "${AGENT_MODE:-opencode}" in
   opencode)
     export OPENCODE_PASSWORD="${OPENCODE_PASSWORD:-${OPENCODE_SERVER_PASSWORD:-}}"
-    if [ -z "${OPENCODE_SERVER_PASSWORD:-}" ]; then
-      echo "[entrypoint] WARNING: OPENCODE_SERVER_PASSWORD unset; /api will reject unauthenticated callers only if unset means open in this build - set it." >&2
+    if [ -z "${OPENCODE_PASSWORD:-}" ]; then
+      echo "[entrypoint] FATAL: OPENCODE_PASSWORD/OPENCODE_SERVER_PASSWORD unset; refusing to expose unauthenticated /api on a public URL." >&2
+      exit 1
     fi
     exec opencode serve --hostname 0.0.0.0 --port "$PORT"
     ;;
@@ -41,11 +42,11 @@ case "${AGENT_MODE:-opencode}" in
     # tmux keeps the agent alive across browser disconnects; reattach by name.
     tmux new-session -d -s agent -c "$WORKSPACE" "$AGENT_CMD" 2>/dev/null || true
     TTYD_ARGS=(--port "$PORT" --writable --interface 0.0.0.0)
-    if [ -n "${TTYD_USER:-}" ] && [ -n "${TTYD_PASSWORD:-}" ]; then
-      TTYD_ARGS+=(--credential "$TTYD_USER:$TTYD_PASSWORD")
-    else
-      echo "[entrypoint] WARNING: TTYD_USER/TTYD_PASSWORD unset - terminal is UNAUTHENTICATED." >&2
+    if [ -z "${TTYD_PASSWORD:-}" ]; then
+      echo "[entrypoint] FATAL: TTYD_PASSWORD unset; refusing to expose an unauthenticated terminal." >&2
+      exit 1
     fi
+    TTYD_ARGS+=(--credential "${TTYD_USER:-dev}:$TTYD_PASSWORD")
     exec ttyd "${TTYD_ARGS[@]}" tmux attach -t agent
     ;;
   *)

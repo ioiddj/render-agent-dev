@@ -37,15 +37,9 @@ services:
         sync: false
       - key: TTYD_PASSWORD
         sync: false
-      # Provider keys as env vars are preferred over OAuth files on disk:
-      - key: ANTHROPIC_API_KEY
-        sync: false
-      - key: OPENAI_API_KEY
-        sync: false
-      # Optional first-boot workspace clone (private repo: embed token in URL
-      # via a secret, or clone after deploy over SSH and commit/push from there):
-      - key: GIT_REPO_URL
-        sync: false
+      # Optional, add later via Dashboard/API (not sync:false, so the first
+      # sync does not require them): ANTHROPIC_API_KEY, OPENAI_API_KEY,
+      # GIT_REPO_URL (first-boot workspace clone).
       - key: GIT_BRANCH
         value: main
     disk:
